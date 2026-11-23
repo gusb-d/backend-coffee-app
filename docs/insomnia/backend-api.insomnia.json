@@ -1,0 +1,255 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-11-23T00:00:00.000Z",
+  "__export_source": "insomnia.desktop.app:v10.0.0",
+  "resources": [
+    {
+      "_id": "wrk_backend_api",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "Backend API",
+      "description": "Kotlin + Ktor backend",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_backend_api",
+      "name": "Base Environment",
+      "metaSortKey": 0,
+      "isPrivate": false,
+      "data": {
+        "apiPrefix": "/api/v1",
+        "accessToken": "{% response 'body', 'req_auth_login', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 900 %}",
+        "refreshToken": "{% response 'body', 'req_auth_login', 'b64::JC5yZWZyZXNoVG9rZW4=::46b', 'when-expired', 900 %}",
+        "userEmail": "john.doe@example.com",
+        "userPassword": "Password123",
+        "userFullName": "John Doe"
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "apiPrefix",
+          "accessToken",
+          "refreshToken",
+          "userEmail",
+          "userPassword",
+          "userFullName"
+        ]
+      }
+    },
+    {
+      "_id": "env_local",
+      "_type": "environment",
+      "parentId": "env_base",
+      "name": "Local",
+      "color": "#2e9e5b",
+      "metaSortKey": 1,
+      "isPrivate": false,
+      "data": {
+        "baseUrl": "http://localhost:8080"
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "baseUrl"
+        ]
+      }
+    },
+    {
+      "_id": "env_docker_dev",
+      "_type": "environment",
+      "parentId": "env_base",
+      "name": "Docker Gradle (dev)",
+      "color": "#1f6feb",
+      "metaSortKey": 2,
+      "isPrivate": false,
+      "data": {
+        "baseUrl": "http://localhost:8081"
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "baseUrl"
+        ]
+      }
+    },
+    {
+      "_id": "env_production",
+      "_type": "environment",
+      "parentId": "env_base",
+      "name": "Production",
+      "color": "#d1242f",
+      "metaSortKey": 3,
+      "isPrivate": true,
+      "data": {
+        "baseUrl": "https://api.example.com",
+        "userEmail": "",
+        "userPassword": ""
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "baseUrl",
+          "userEmail",
+          "userPassword"
+        ]
+      }
+    },
+    {
+      "_id": "fld_system",
+      "_type": "request_group",
+      "parentId": "wrk_backend_api",
+      "name": "System",
+      "description": "",
+      "environment": {},
+      "metaSortKey": -200
+    },
+    {
+      "_id": "fld_auth",
+      "_type": "request_group",
+      "parentId": "wrk_backend_api",
+      "name": "Auth",
+      "description": "Run Login (or Register) first: accessToken and refreshToken are read from its response.",
+      "environment": {},
+      "metaSortKey": -100
+    },
+    {
+      "_id": "req_system_hello",
+      "_type": "request",
+      "parentId": "fld_system",
+      "name": "Hello",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/hello",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -30,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_system_hello_name",
+      "_type": "request",
+      "parentId": "fld_system",
+      "name": "Hello (with name)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/hello?name={{ _.userFullName }}",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -20,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_system_health",
+      "_type": "request",
+      "parentId": "fld_system",
+      "name": "Health",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/health",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -10,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_auth_register",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Register",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/register",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.userEmail }}\",\n  \"password\": \"{{ _.userPassword }}\",\n  \"fullName\": \"{{ _.userFullName }}\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -40,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_auth_login",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Login",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/login",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.userEmail }}\",\n  \"password\": \"{{ _.userPassword }}\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -30,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_auth_refresh",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Refresh token",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/refresh",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"refreshToken\": \"{{ _.refreshToken }}\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -20,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_auth_me",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Me (current user)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/me",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -10,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    }
+  ]
+}
