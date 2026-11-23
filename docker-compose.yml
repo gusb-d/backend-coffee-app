@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: backend-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-backend_db}
+      POSTGRES_USER: ${DATABASE_USER:-backend_user}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-backend_password}
+    ports:
+      - "${DATABASE_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Production-like image (multi-stage Dockerfile)
+  app:
+    build: .
+    container_name: backend-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: &app-environment
+      PORT: 8080
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${DATABASE_NAME:-backend_db}
+      DATABASE_USER: ${DATABASE_USER:-backend_user}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-backend_password}
+      DATABASE_MAX_POOL_SIZE: 10
+      JWT_SECRET: ${JWT_SECRET:-change-me-this-secret-must-be-at-least-32-characters}
+      JWT_ISSUER: ${JWT_ISSUER:-backend}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-backend-clients}
+      JWT_ACCESS_EXPIRATION_MINUTES: ${JWT_ACCESS_EXPIRATION_MINUTES:-15}
+      JWT_REFRESH_EXPIRATION_DAYS: ${JWT_REFRESH_EXPIRATION_DAYS:-7}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+  # Gradle inside Docker: no local JDK or Gradle needed.
+  # Usage:
+  #   docker compose run --rm gradle test
+  #   docker compose run --rm gradle build
+  #   docker compose run --rm --service-ports gradle run
+  gradle:
+    image: eclipse-temurin:21-jdk
+    container_name: backend-gradle
+    profiles: ["tools"]
+    working_dir: /workspace
+    entrypoint: ["sh", "-c", "chmod +x ./gradlew && exec ./gradlew \"$$@\"", "--"]
+    command: ["tasks"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *app-environment
+      GRADLE_USER_HOME: /gradle-home
+    volumes:
+      - .:/workspace
+      - gradle-home:/gradle-home
+    ports:
+      - "${APP_DEV_PORT:-8081}:8080"
+
+volumes:
+  postgres-data:
+  gradle-home:
