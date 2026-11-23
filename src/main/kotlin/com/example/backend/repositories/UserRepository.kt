@@ -7,6 +7,8 @@ import java.util.UUID
 interface UserRepository {
     suspend fun findById(id: UUID): User?
     suspend fun findByEmail(email: String): User?
-    suspend fun existsByEmail(email: String): Boolean
     suspend fun create(newUser: NewUser): User
+
+    /** Refreshes profile data coming from the identity provider and records the login time. */
+    suspend fun updateLoginInfo(userId: UUID, fullName: String, avatarUrl: String?): User
 }

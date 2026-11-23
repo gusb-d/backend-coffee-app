@@ -1,7 +1,7 @@
 package com.example.backend
 
-import com.example.backend.config.DatabaseConfig
-import com.example.backend.config.JwtConfig
+import com.example.backend.config.AppConfig
+import com.example.backend.plugins.configureCors
 import com.example.backend.plugins.configureDatabase
 import com.example.backend.plugins.configureDependencyInjection
 import com.example.backend.plugins.configureMonitoring
@@ -15,11 +15,11 @@ import io.ktor.server.netty.EngineMain
 fun main(args: Array<String>) = EngineMain.main(args)
 
 fun Application.module() {
-    val databaseConfig = DatabaseConfig.from(environment.config)
-    val jwtConfig = JwtConfig.from(environment.config)
+    val appConfig = AppConfig.from(environment.config)
 
-    configureDependencyInjection(databaseConfig, jwtConfig)
+    configureDependencyInjection(appConfig)
     configureMonitoring()
+    configureCors(appConfig.cors)
     configureSerialization()
     configureStatusPages()
     configureDatabase()

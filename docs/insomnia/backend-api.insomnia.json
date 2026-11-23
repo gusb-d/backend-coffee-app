@@ -21,20 +21,18 @@
       "isPrivate": false,
       "data": {
         "apiPrefix": "/api/v1",
-        "accessToken": "{% response 'body', 'req_auth_login', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 900 %}",
-        "refreshToken": "{% response 'body', 'req_auth_login', 'b64::JC5yZWZyZXNoVG9rZW4=::46b', 'when-expired', 900 %}",
-        "userEmail": "john.doe@example.com",
-        "userPassword": "Password123",
-        "userFullName": "John Doe"
+        "googleIdToken": "paste-a-google-id-token-here",
+        "accessToken": "{% response 'body', 'req_auth_login_google', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 900 %}",
+        "refreshToken": "{% response 'body', 'req_auth_login_google', 'b64::JC5yZWZyZXNoVG9rZW4=::46b', 'when-expired', 900 %}",
+        "userName": "Ana"
       },
       "dataPropertyOrder": {
         "&": [
           "apiPrefix",
+          "googleIdToken",
           "accessToken",
           "refreshToken",
-          "userEmail",
-          "userPassword",
-          "userFullName"
+          "userName"
         ]
       }
     },
@@ -81,15 +79,11 @@
       "metaSortKey": 3,
       "isPrivate": true,
       "data": {
-        "baseUrl": "https://api.example.com",
-        "userEmail": "",
-        "userPassword": ""
+        "baseUrl": "https://api.example.com"
       },
       "dataPropertyOrder": {
         "&": [
-          "baseUrl",
-          "userEmail",
-          "userPassword"
+          "baseUrl"
         ]
       }
     },
@@ -107,7 +101,7 @@
       "_type": "request_group",
       "parentId": "wrk_backend_api",
       "name": "Auth",
-      "description": "Run Login (or Register) first: accessToken and refreshToken are read from its response.",
+      "description": "1. Get a Google ID token (docs/tools/google-login.html) and paste it in the googleIdToken environment variable.\n2. Run 'Login with Google': accessToken and refreshToken are read from its response automatically.",
       "environment": {},
       "metaSortKey": -100
     },
@@ -134,7 +128,7 @@
       "name": "Hello (with name)",
       "description": "",
       "method": "GET",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/hello?name={{ _.userFullName }}",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/hello?name={{ _.userName }}",
       "body": {},
       "headers": [],
       "parameters": [],
@@ -160,23 +154,15 @@
       "settingSendCookies": true
     },
     {
-      "_id": "req_auth_register",
+      "_id": "req_auth_providers",
       "_type": "request",
       "parentId": "fld_auth",
-      "name": "Register",
+      "name": "List providers",
       "description": "",
-      "method": "POST",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/register",
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"email\": \"{{ _.userEmail }}\",\n  \"password\": \"{{ _.userPassword }}\",\n  \"fullName\": \"{{ _.userFullName }}\"\n}"
-      },
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json"
-        }
-      ],
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/providers",
+      "body": {},
+      "headers": [],
       "parameters": [],
       "authentication": {},
       "metaSortKey": -40,
@@ -184,16 +170,16 @@
       "settingSendCookies": true
     },
     {
-      "_id": "req_auth_login",
+      "_id": "req_auth_login_google",
       "_type": "request",
       "parentId": "fld_auth",
-      "name": "Login",
+      "name": "Login with Google",
       "description": "",
       "method": "POST",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/login",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/login/google",
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"email\": \"{{ _.userEmail }}\",\n  \"password\": \"{{ _.userPassword }}\"\n}"
+        "text": "{\n  \"idToken\": \"{{ _.googleIdToken }}\"\n}"
       },
       "headers": [
         {

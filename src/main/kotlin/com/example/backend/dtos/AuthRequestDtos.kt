@@ -2,17 +2,10 @@ package com.example.backend.dtos
 
 import kotlinx.serialization.Serializable
 
+/** Login with an external provider: the ID token issued by the provider (e.g. Google). */
 @Serializable
-data class RegisterRequestDto(
-    val email: String,
-    val password: String,
-    val fullName: String,
-)
-
-@Serializable
-data class LoginRequestDto(
-    val email: String,
-    val password: String,
+data class ProviderLoginRequestDto(
+    val idToken: String,
 )
 
 @Serializable

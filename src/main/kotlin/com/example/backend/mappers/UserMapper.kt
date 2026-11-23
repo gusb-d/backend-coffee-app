@@ -8,10 +8,11 @@ import org.jetbrains.exposed.sql.ResultRow
 fun ResultRow.toUser(): User = User(
     id = this[UsersTable.id].value,
     email = this[UsersTable.email],
-    passwordHash = this[UsersTable.passwordHash],
     fullName = this[UsersTable.fullName],
+    avatarUrl = this[UsersTable.avatarUrl],
     role = this[UsersTable.role],
     isActive = this[UsersTable.isActive],
+    lastLoginAt = this[UsersTable.lastLoginAt]?.toInstant(),
     createdAt = this[UsersTable.createdAt].toInstant(),
     updatedAt = this[UsersTable.updatedAt].toInstant(),
 )
@@ -20,6 +21,8 @@ fun User.toResponseDto(): UserResponseDto = UserResponseDto(
     id = id.toString(),
     email = email,
     fullName = fullName,
+    avatarUrl = avatarUrl,
     role = role.name,
+    lastLoginAt = lastLoginAt?.toString(),
     createdAt = createdAt.toString(),
 )

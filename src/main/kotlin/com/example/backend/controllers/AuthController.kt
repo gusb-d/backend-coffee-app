@@ -1,9 +1,9 @@
 package com.example.backend.controllers
 
-import com.example.backend.dtos.LoginRequestDto
+import com.example.backend.dtos.ProviderLoginRequestDto
 import com.example.backend.dtos.RefreshTokenRequestDto
-import com.example.backend.dtos.RegisterRequestDto
 import com.example.backend.exceptions.UnauthorizedException
+import com.example.backend.exceptions.ValidationException
 import com.example.backend.mappers.toResponseDto
 import com.example.backend.plugins.JWT_AUTH
 import com.example.backend.services.AuthService
@@ -23,15 +23,18 @@ class AuthController(private val authService: AuthService) {
 
     fun registerRoutes(route: Route) {
         route.route("/auth") {
-            post("/register") {
-                val request = call.receive<RegisterRequestDto>()
-                val session = authService.register(request)
-                call.respond(HttpStatusCode.Created, session.toResponseDto())
+            // Lists enabled providers so the frontend knows which sign-in buttons to show
+            get("/providers") {
+                val providers = authService.getAvailableProviders().map { it.toResponseDto() }
+                call.respond(HttpStatusCode.OK, providers)
             }
 
-            post("/login") {
-                val request = call.receive<LoginRequestDto>()
-                val session = authService.login(request)
+            // POST /auth/login/google  { "idToken": "..." }
+            post("/login/{provider}") {
+                val providerId = call.parameters["provider"]
+                    ?: throw ValidationException("Authentication provider is required")
+                val request = call.receive<ProviderLoginRequestDto>()
+                val session = authService.loginWithProvider(providerId, request)
                 call.respond(HttpStatusCode.OK, session.toResponseDto())
             }
 

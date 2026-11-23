@@ -39,6 +39,7 @@ dependencies {
     implementation(libs.ktor.server.call.logging)
     implementation(libs.ktor.server.auth)
     implementation(libs.ktor.server.auth.jwt)
+    implementation(libs.ktor.server.cors)
 
     // Dependency injection
     implementation(libs.koin.ktor)
@@ -53,8 +54,8 @@ dependencies {
     implementation(libs.flyway.core)
     implementation(libs.flyway.postgresql)
 
-    // Security
-    implementation(libs.bcrypt)
+    // Identity providers
+    implementation(libs.google.api.client)
 
     // Logging
     implementation(libs.logback.classic)
