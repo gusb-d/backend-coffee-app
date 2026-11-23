@@ -1,0 +1,12 @@
+package com.example.backend.repositories
+
+import com.example.backend.models.NewUser
+import com.example.backend.models.User
+import java.util.UUID
+
+interface UserRepository {
+    suspend fun findById(id: UUID): User?
+    suspend fun findByEmail(email: String): User?
+    suspend fun existsByEmail(email: String): Boolean
+    suspend fun create(newUser: NewUser): User
+}

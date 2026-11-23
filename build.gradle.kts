@@ -1,3 +1,5 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)
@@ -21,6 +23,11 @@ ktor {
     }
 }
 
+// Flyway discovers database plugins through ServiceLoader: merge service files in the fat jar
+tasks.named<ShadowJar>("shadowJar") {
+    mergeServiceFiles()
+}
+
 dependencies {
     // Ktor
     implementation(libs.ktor.server.core)
@@ -30,6 +37,8 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.ktor.server.status.pages)
     implementation(libs.ktor.server.call.logging)
+    implementation(libs.ktor.server.auth)
+    implementation(libs.ktor.server.auth.jwt)
 
     // Dependency injection
     implementation(libs.koin.ktor)
@@ -41,6 +50,11 @@ dependencies {
     implementation(libs.exposed.java.time)
     implementation(libs.postgresql)
     implementation(libs.hikaricp)
+    implementation(libs.flyway.core)
+    implementation(libs.flyway.postgresql)
+
+    // Security
+    implementation(libs.bcrypt)
 
     // Logging
     implementation(libs.logback.classic)
@@ -48,4 +62,5 @@ dependencies {
     // Testing
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

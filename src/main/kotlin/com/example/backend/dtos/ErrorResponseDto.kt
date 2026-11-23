@@ -8,5 +8,6 @@ data class ErrorResponseDto(
     val status: Int,
     val error: String,
     val message: String,
+    val details: Map<String, String>? = null,
     val timestamp: String = Instant.now().toString(),
 )
