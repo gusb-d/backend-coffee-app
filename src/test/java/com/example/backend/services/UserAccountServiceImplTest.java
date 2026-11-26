@@ -1,0 +1,106 @@
+package com.example.backend.services;
+
+import com.example.backend.exceptions.ForbiddenException;
+import com.example.backend.fakes.TestFixtures;
+import com.example.backend.models.AuthProvider;
+import com.example.backend.models.ExternalIdentity;
+import com.example.backend.models.User;
+import com.example.backend.models.UserIdentity;
+import com.example.backend.repositories.UserIdentityRepository;
+import com.example.backend.repositories.UserRepository;
+import com.example.backend.services.impl.UserAccountServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class UserAccountServiceImplTest {
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private UserIdentityRepository userIdentityRepository;
+
+    private UserAccountService userAccountService;
+
+    private final ExternalIdentity googleIdentity = TestFixtures.googleIdentity();
+
+    @BeforeEach
+    void setUp() {
+        userAccountService = new UserAccountServiceImpl(userRepository, userIdentityRepository);
+    }
+
+    @Test
+    void firstLoginShouldCreateUserAndIdentityWithNormalizedEmail() {
+        when(userIdentityRepository.findByProviderAndProviderSubject(AuthProvider.GOOGLE, "google-subject-123"))
+                .thenReturn(Optional.empty());
+        when(userRepository.findByEmail("john.doe@example.com")).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User user = userAccountService.recordLogin(googleIdentity);
+
+        assertThat(user.getEmail()).isEqualTo("john.doe@example.com");
+        assertThat(user.getFullName()).isEqualTo("John Doe");
+        assertThat(user.getLastLoginAt()).isNotNull();
+
+        ArgumentCaptor<UserIdentity> identityCaptor = ArgumentCaptor.forClass(UserIdentity.class);
+        verify(userIdentityRepository).save(identityCaptor.capture());
+        assertThat(identityCaptor.getValue().getProviderSubject()).isEqualTo("google-subject-123");
+        assertThat(identityCaptor.getValue().getUser()).isSameAs(user);
+    }
+
+    @Test
+    void loginShouldLinkIdentityToExistingUserWithSameEmail() {
+        User existingUser = TestFixtures.user("john.doe@example.com");
+        when(userIdentityRepository.findByProviderAndProviderSubject(AuthProvider.GOOGLE, "google-subject-123"))
+                .thenReturn(Optional.empty());
+        when(userRepository.findByEmail("john.doe@example.com")).thenReturn(Optional.of(existingUser));
+
+        User user = userAccountService.recordLogin(googleIdentity);
+
+        assertThat(user).isSameAs(existingUser);
+        verify(userRepository, never()).save(any());
+        verify(userIdentityRepository).save(any(UserIdentity.class));
+    }
+
+    @Test
+    void knownIdentityShouldReuseItsUser() {
+        User existingUser = TestFixtures.user("john.doe@example.com");
+        UserIdentity identity = new UserIdentity();
+        identity.setUser(existingUser);
+        when(userIdentityRepository.findByProviderAndProviderSubject(AuthProvider.GOOGLE, "google-subject-123"))
+                .thenReturn(Optional.of(identity));
+
+        User user = userAccountService.recordLogin(googleIdentity);
+
+        assertThat(user).isSameAs(existingUser);
+        assertThat(identity.getLastUsedAt()).isNotNull();
+        verify(userIdentityRepository, never()).save(any());
+    }
+
+    @Test
+    void loginShouldFailWhenUserIsDisabled() {
+        User disabledUser = TestFixtures.user("john.doe@example.com");
+        disabledUser.setActive(false);
+        UserIdentity identity = new UserIdentity();
+        identity.setUser(disabledUser);
+        when(userIdentityRepository.findByProviderAndProviderSubject(AuthProvider.GOOGLE, "google-subject-123"))
+                .thenReturn(Optional.of(identity));
+
+        assertThatThrownBy(() -> userAccountService.recordLogin(googleIdentity))
+                .isInstanceOf(ForbiddenException.class);
+    }
+}

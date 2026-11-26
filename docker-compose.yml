@@ -46,7 +46,7 @@ services:
   # Usage:
   #   docker compose run --rm gradle test
   #   docker compose run --rm gradle build
-  #   docker compose run --rm --service-ports gradle run
+  #   docker compose run --rm --service-ports gradle bootRun
   gradle:
     image: eclipse-temurin:21-jdk
     container_name: backend-gradle
