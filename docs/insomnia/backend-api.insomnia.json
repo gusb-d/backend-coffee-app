@@ -1,7 +1,7 @@
 {
   "_type": "export",
   "__export_format": 4,
-  "__export_date": "2026-11-23T00:00:00.000Z",
+  "__export_date": "2026-11-28T00:00:00.000Z",
   "__export_source": "insomnia.desktop.app:v10.0.0",
   "resources": [
     {
@@ -9,7 +9,7 @@
       "_type": "workspace",
       "parentId": null,
       "name": "Backend API",
-      "description": "Kotlin + Ktor backend",
+      "description": "Java 21 + Spring Boot 4 backend. Auth with Google Sign-In + JWT.",
       "scope": "collection"
     },
     {
@@ -40,7 +40,7 @@
       "_id": "env_local",
       "_type": "environment",
       "parentId": "env_base",
-      "name": "Local",
+      "name": "Local / Docker (app)",
       "color": "#2e9e5b",
       "metaSortKey": 1,
       "isPrivate": false,
@@ -57,7 +57,7 @@
       "_id": "env_docker_dev",
       "_type": "environment",
       "parentId": "env_base",
-      "name": "Docker Gradle (dev)",
+      "name": "Docker Gradle (bootRun)",
       "color": "#1f6feb",
       "metaSortKey": 2,
       "isPrivate": false,
@@ -92,16 +92,25 @@
       "_type": "request_group",
       "parentId": "wrk_backend_api",
       "name": "System",
-      "description": "",
+      "description": "Public endpoints, no token needed.",
       "environment": {},
-      "metaSortKey": -200
+      "metaSortKey": -300
     },
     {
       "_id": "fld_auth",
       "_type": "request_group",
       "parentId": "wrk_backend_api",
       "name": "Auth",
-      "description": "1. Get a Google ID token (docs/tools/google-login.html) and paste it in the googleIdToken environment variable.\n2. Run 'Login with Google': accessToken and refreshToken are read from its response automatically.",
+      "description": "1. Get a Google ID token with docs/tools/google-login.html and paste it in the googleIdToken environment variable.\n2. Run 'Login with Google': accessToken and refreshToken are read from its response automatically.",
+      "environment": {},
+      "metaSortKey": -200
+    },
+    {
+      "_id": "fld_errors",
+      "_type": "request_group",
+      "parentId": "wrk_backend_api",
+      "name": "Error cases",
+      "description": "Requests that must fail. Useful to check the uniform JSON error format (status, error, message, details, timestamp).",
       "environment": {},
       "metaSortKey": -100
     },
@@ -142,7 +151,7 @@
       "_type": "request",
       "parentId": "fld_system",
       "name": "Health",
-      "description": "",
+      "description": "200 when PostgreSQL is reachable, 503 otherwise.",
       "method": "GET",
       "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/health",
       "body": {},
@@ -233,6 +242,158 @@
         "token": "{{ _.accessToken }}",
         "prefix": "Bearer"
       },
+      "metaSortKey": -10,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_error_hello_long_name",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400 - Hello name too long",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/hello?name=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -70,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_error_login_blank_token",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400 - Login with blank ID token",
+      "description": "Bean Validation error: details.idToken explains the problem.",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/login/google",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"idToken\": \"\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -60,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_error_login_malformed_body",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400 - Login with malformed JSON",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/login/google",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{ \"idToken\": "
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -50,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_error_login_unknown_provider",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400 - Login with unsupported provider",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/login/myspace",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"idToken\": \"{{ _.googleIdToken }}\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -40,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_error_login_invalid_token",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "401 - Login with invalid Google token",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/login/google",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"idToken\": \"not-a-real-token\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -30,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_error_refresh_with_access",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "401 - Refresh using the access token",
+      "description": "An access token must not be accepted as a refresh token.",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/refresh",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"refreshToken\": \"{{ _.accessToken }}\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -20,
+      "settingStoreCookies": true,
+      "settingSendCookies": true
+    },
+    {
+      "_id": "req_error_me_without_token",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "401 - Me without token",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/me",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
       "metaSortKey": -10,
       "settingStoreCookies": true,
       "settingSendCookies": true
