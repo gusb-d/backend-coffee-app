@@ -20,14 +20,16 @@
       "metaSortKey": 0,
       "isPrivate": false,
       "data": {
+        "baseUrl": "http://localhost:8080",
         "apiPrefix": "/api/v1",
         "googleIdToken": "paste-a-google-id-token-here",
-        "accessToken": "{% response 'body', 'req_auth_login_google', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 900 %}",
-        "refreshToken": "{% response 'body', 'req_auth_login_google', 'b64::JC5yZWZyZXNoVG9rZW4=::46b', 'when-expired', 900 %}",
+        "accessToken": "",
+        "refreshToken": "",
         "userName": "Ana"
       },
       "dataPropertyOrder": {
         "&": [
+          "baseUrl",
           "apiPrefix",
           "googleIdToken",
           "accessToken",
@@ -101,7 +103,7 @@
       "_type": "request_group",
       "parentId": "wrk_backend_api",
       "name": "Auth",
-      "description": "1. Get a Google ID token with docs/tools/google-login.html and paste it in the googleIdToken environment variable.\n2. Run 'Login with Google': accessToken and refreshToken are read from its response automatically.",
+      "description": "1. Get a Google ID token with docs/tools/google-login.html and paste it in the googleIdToken environment variable.\n2. Run 'Login with Google': its after-response script saves accessToken and refreshToken in the environment.",
       "environment": {},
       "metaSortKey": -200
     },
@@ -110,7 +112,7 @@
       "_type": "request_group",
       "parentId": "wrk_backend_api",
       "name": "Error cases",
-      "description": "Requests that must fail. Useful to check the uniform JSON error format (status, error, message, details, timestamp).",
+      "description": "Requests that must fail. Useful to check the uniform JSON error format.",
       "environment": {},
       "metaSortKey": -100
     },
@@ -128,7 +130,9 @@
       "authentication": {},
       "metaSortKey": -30,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_system_hello_name",
@@ -144,7 +148,9 @@
       "authentication": {},
       "metaSortKey": -20,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_system_health",
@@ -160,7 +166,9 @@
       "authentication": {},
       "metaSortKey": -10,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_auth_providers",
@@ -176,7 +184,9 @@
       "authentication": {},
       "metaSortKey": -40,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_auth_login_google",
@@ -200,7 +210,9 @@
       "authentication": {},
       "metaSortKey": -30,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": "// Saves the tokens returned by the API into the active environment\nif (insomnia.response.code === 200) {\n  const body = insomnia.response.json();\n  insomnia.environment.set(\"accessToken\", body.accessToken);\n  insomnia.environment.set(\"refreshToken\", body.refreshToken);\n}\n"
     },
     {
       "_id": "req_auth_refresh",
@@ -224,7 +236,9 @@
       "authentication": {},
       "metaSortKey": -20,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": "// Saves the tokens returned by the API into the active environment\nif (insomnia.response.code === 200) {\n  const body = insomnia.response.json();\n  insomnia.environment.set(\"accessToken\", body.accessToken);\n  insomnia.environment.set(\"refreshToken\", body.refreshToken);\n}\n"
     },
     {
       "_id": "req_auth_me",
@@ -244,7 +258,9 @@
       },
       "metaSortKey": -10,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_error_hello_long_name",
@@ -260,14 +276,16 @@
       "authentication": {},
       "metaSortKey": -70,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_error_login_blank_token",
       "_type": "request",
       "parentId": "fld_errors",
       "name": "400 - Login with blank ID token",
-      "description": "Bean Validation error: details.idToken explains the problem.",
+      "description": "",
       "method": "POST",
       "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/login/google",
       "body": {
@@ -284,7 +302,9 @@
       "authentication": {},
       "metaSortKey": -60,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_error_login_malformed_body",
@@ -308,7 +328,9 @@
       "authentication": {},
       "metaSortKey": -50,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_error_login_unknown_provider",
@@ -332,7 +354,9 @@
       "authentication": {},
       "metaSortKey": -40,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_error_login_invalid_token",
@@ -356,14 +380,16 @@
       "authentication": {},
       "metaSortKey": -30,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_error_refresh_with_access",
       "_type": "request",
       "parentId": "fld_errors",
       "name": "401 - Refresh using the access token",
-      "description": "An access token must not be accepted as a refresh token.",
+      "description": "",
       "method": "POST",
       "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/refresh",
       "body": {
@@ -380,7 +406,9 @@
       "authentication": {},
       "metaSortKey": -20,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_error_me_without_token",
@@ -396,7 +424,9 @@
       "authentication": {},
       "metaSortKey": -10,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     }
   ]
 }
