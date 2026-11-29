@@ -5,31 +5,21 @@ Java 21 · Spring Boot 4 · Spring Web MVC · Spring Data JPA (Hibernate) · Fly
 Spring Security (OAuth2 Resource Server + JWT) · Google Sign-In · Lombok · Gradle Wrapper 8.14 · Docker
 
 ## Estructura
+Organizado por módulo de negocio (*package-by-feature*): cada módulo tiene sus propias capas
+(`controller`, `service`, `service/impl`, `repository`, `model`, `dto`, `mapper`).
+Detalle, reglas y guía para agregar módulos en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ```
 src/main/java/com/example/backend/
-├── BackendApplication.java   # Entry point
-├── config/                   # @ConfigurationProperties, SecurityConfig, JwtConfig
-├── security/                 # JWT claims, decoders, 401/403 handlers
-├── filters/                  # Request logging
-├── files/                    # File type detection, uploads, transaction callbacks
-├── controllers/              # REST controllers (HTTP layer)
-│   └── admin/                # Admin-only catalog management
-├── services/                 # Service interfaces
-│   └── impl/                 # Service implementations
-├── repositories/             # Spring Data JPA repositories
-│   └── specifications/       # Dynamic filters (JPA Criteria)
-├── registries/               # Identity provider registry
-├── models/                   # JPA entities, enums and domain records
-│   ├── audit/                # AuditableEntity, SoftDeletableEntity, Envers revision
-│   └── catalogs/             # Catalog entities (brew methods, grind sizes, emotions...)
-├── dtos/                     # Request/response records (with Bean Validation)
-├── mappers/                  # Model -> DTO conversion
-└── exceptions/               # Domain exceptions + GlobalExceptionHandler
-src/main/resources/
-├── application.yml
-└── db/migration/             # Flyway SQL migrations (V1__..., V2__...)
-docs/insomnia/                # Insomnia collection
-docs/tools/google-login.html  # Google sign-in tester
+├── common/      Compartido: auditoría, excepciones, archivos, paginación, utilidades web
+├── security/    Spring Security, JWT, CORS, usuario autenticado
+├── auth/        Login con Google y tokens propios
+├── user/        Usuarios, identidades vinculadas, rol ADMIN
+├── catalog/     Catálogos universales + administración
+└── system/      Hello y Health
+src/main/resources/db/migration/   Migraciones de Flyway (V1__..., V2__...)
+docs/insomnia/                     Colección de Insomnia
+docs/tools/google-login.html       Probador de login con Google
 ```
 
 ## Primer arranque
