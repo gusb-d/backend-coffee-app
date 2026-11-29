@@ -23,7 +23,8 @@ RUN --mount=type=cache,target=/root/.gradle/caches \
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-RUN addgroup -S app && adduser -S app -G app
+RUN addgroup -S app && adduser -S app -G app \
+    && mkdir -p /app/storage && chown app:app /app/storage
 COPY --from=build /workspace/build/libs/app.jar app.jar
 USER app
 

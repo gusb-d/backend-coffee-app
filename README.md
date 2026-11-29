@@ -11,10 +11,12 @@ src/main/java/com/example/backend/
 ├── config/                   # @ConfigurationProperties, SecurityConfig, JwtConfig
 ├── security/                 # JWT claims, decoders, 401/403 handlers
 ├── filters/                  # Request logging
+├── files/                    # File type detection, uploads, transaction callbacks
 ├── controllers/              # REST controllers (HTTP layer)
 ├── services/                 # Service interfaces
 │   └── impl/                 # Service implementations
 ├── repositories/             # Spring Data JPA repositories
+│   └── specifications/       # Dynamic filters (JPA Criteria)
 ├── registries/               # Identity provider registry
 ├── models/                   # JPA entities, enums and domain records
 ├── dtos/                     # Request/response records (with Bean Validation)
@@ -87,12 +89,28 @@ python3 -m http.server 5500 --directory docs/tools
 | POST | `/api/v1/auth/login/{provider}` | — | Login con `{"idToken": "..."}` (hoy: `google`) |
 | POST | `/api/v1/auth/refresh` | — | Renueva tokens con el `refreshToken` |
 | GET | `/api/v1/auth/me` | Bearer | Usuario autenticado |
+| GET | `/api/v1/brew-methods` | Bearer | Lista paginada (`status`, `search`, `page`, `size`, `sort`) |
+| GET | `/api/v1/brew-methods/{id}` | Bearer | Detalle |
+| POST | `/api/v1/brew-methods` | Bearer | Crear (201 + `Location`) |
+| PUT | `/api/v1/brew-methods/{id}` | Bearer | Actualizar (todos los campos) |
+| DELETE | `/api/v1/brew-methods/{id}` | Bearer | Eliminar con sus archivos (204) |
+| PUT | `/api/v1/brew-methods/{id}/files/{type}` | Bearer | Subir archivo `multipart/form-data`, parte `file` |
+| GET | `/api/v1/brew-methods/{id}/files/{type}` | Bearer | Descargar archivo |
+| DELETE | `/api/v1/brew-methods/{id}/files/{type}` | Bearer | Eliminar archivo |
+
+`{type}`: `image` (JPEG/PNG/WebP), `invoice` (PDF, XML de CFDI o imagen), `purchase-photo` (JPEG/PNG/WebP). Máximo 10 MB.
+El tipo real se detecta por el contenido del archivo, no por la extensión.
 
 Todos los errores tienen el mismo formato:
 ```json
 { "status": 400, "error": "Bad Request", "message": "Validation failed",
   "details": { "idToken": "ID token is required" }, "timestamp": "..." }
 ```
+
+## Archivos
+Los archivos se guardan fuera de la base de datos, en `STORAGE_LOCAL_PATH` (en Docker, el volumen `app-storage`).
+La tabla solo guarda su metadata (ruta interna, tipo, nombre y tamaño). `StorageService` es una interfaz:
+para producción se puede cambiar por S3/MinIO sin tocar el resto del código.
 
 ## Insomnia
 Importa `docs/insomnia/backend-api.insomnia.json` (Application → Import).

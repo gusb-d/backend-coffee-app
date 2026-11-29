@@ -6,3 +6,4 @@ build
 .env
 .git
 docs
+storage
