@@ -1,7 +1,7 @@
 {
   "_type": "export",
   "__export_format": 4,
-  "__export_date": "2026-11-23T00:00:00.000Z",
+  "__export_date": "2026-11-28T00:00:00.000Z",
   "__export_source": "insomnia.desktop.app:v10.0.0",
   "resources": [
     {
@@ -9,7 +9,7 @@
       "_type": "workspace",
       "parentId": null,
       "name": "Backend API",
-      "description": "Kotlin + Ktor backend",
+      "description": "Java 21 + Spring Boot 4 backend. Auth with Google Sign-In + JWT, catalogs and admin endpoints.",
       "scope": "collection"
     },
     {
@@ -20,19 +20,23 @@
       "metaSortKey": 0,
       "isPrivate": false,
       "data": {
+        "baseUrl": "http://localhost:8080",
         "apiPrefix": "/api/v1",
         "googleIdToken": "paste-a-google-id-token-here",
-        "accessToken": "{% response 'body', 'req_auth_login_google', 'b64::JC5hY2Nlc3NUb2tlbg==::46b', 'when-expired', 900 %}",
-        "refreshToken": "{% response 'body', 'req_auth_login_google', 'b64::JC5yZWZyZXNoVG9rZW4=::46b', 'when-expired', 900 %}",
-        "userName": "Ana"
+        "accessToken": "",
+        "refreshToken": "",
+        "userName": "Ana",
+        "emotionId": ""
       },
       "dataPropertyOrder": {
         "&": [
+          "baseUrl",
           "apiPrefix",
           "googleIdToken",
           "accessToken",
           "refreshToken",
-          "userName"
+          "userName",
+          "emotionId"
         ]
       }
     },
@@ -40,7 +44,7 @@
       "_id": "env_local",
       "_type": "environment",
       "parentId": "env_base",
-      "name": "Local",
+      "name": "Local / Docker (app)",
       "color": "#2e9e5b",
       "metaSortKey": 1,
       "isPrivate": false,
@@ -57,7 +61,7 @@
       "_id": "env_docker_dev",
       "_type": "environment",
       "parentId": "env_base",
-      "name": "Docker Gradle (dev)",
+      "name": "Docker Gradle (bootRun)",
       "color": "#1f6feb",
       "metaSortKey": 2,
       "isPrivate": false,
@@ -92,16 +96,25 @@
       "_type": "request_group",
       "parentId": "wrk_backend_api",
       "name": "System",
-      "description": "",
+      "description": "Public endpoints, no token needed.",
       "environment": {},
-      "metaSortKey": -200
+      "metaSortKey": -300
     },
     {
       "_id": "fld_auth",
       "_type": "request_group",
       "parentId": "wrk_backend_api",
       "name": "Auth",
-      "description": "1. Get a Google ID token (docs/tools/google-login.html) and paste it in the googleIdToken environment variable.\n2. Run 'Login with Google': accessToken and refreshToken are read from its response automatically.",
+      "description": "1. Get a Google ID token with docs/tools/google-login.html and paste it in the googleIdToken environment variable.\n2. Run 'Login with Google': its after-response script saves accessToken and refreshToken in the environment.",
+      "environment": {},
+      "metaSortKey": -200
+    },
+    {
+      "_id": "fld_errors",
+      "_type": "request_group",
+      "parentId": "wrk_backend_api",
+      "name": "Error cases",
+      "description": "Requests that must fail. Useful to check the uniform JSON error format.",
       "environment": {},
       "metaSortKey": -100
     },
@@ -119,7 +132,9 @@
       "authentication": {},
       "metaSortKey": -30,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_system_hello_name",
@@ -135,14 +150,16 @@
       "authentication": {},
       "metaSortKey": -20,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_system_health",
       "_type": "request",
       "parentId": "fld_system",
       "name": "Health",
-      "description": "",
+      "description": "200 when PostgreSQL is reachable, 503 otherwise.",
       "method": "GET",
       "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/health",
       "body": {},
@@ -151,7 +168,9 @@
       "authentication": {},
       "metaSortKey": -10,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_auth_providers",
@@ -167,7 +186,9 @@
       "authentication": {},
       "metaSortKey": -40,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     },
     {
       "_id": "req_auth_login_google",
@@ -191,7 +212,9 @@
       "authentication": {},
       "metaSortKey": -30,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": "// Saves the tokens returned by the API into the active environment\nif (insomnia.response.code === 200) {\n  const body = insomnia.response.json();\n  insomnia.environment.set(\"accessToken\", body.accessToken);\n  insomnia.environment.set(\"refreshToken\", body.refreshToken);\n}\n"
     },
     {
       "_id": "req_auth_refresh",
@@ -215,7 +238,9 @@
       "authentication": {},
       "metaSortKey": -20,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": "// Saves the tokens returned by the API into the active environment\nif (insomnia.response.code === 200) {\n  const body = insomnia.response.json();\n  insomnia.environment.set(\"accessToken\", body.accessToken);\n  insomnia.environment.set(\"refreshToken\", body.refreshToken);\n}\n"
     },
     {
       "_id": "req_auth_me",
@@ -235,7 +260,857 @@
       },
       "metaSortKey": -10,
       "settingStoreCookies": true,
-      "settingSendCookies": true
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_hello_long_name",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400 - Hello name too long",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/hello?name=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -70,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_login_blank_token",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400 - Login with blank ID token",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/login/google",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"idToken\": \"\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -60,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_login_malformed_body",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400 - Login with malformed JSON",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/login/google",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{ \"idToken\": "
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -50,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_login_unknown_provider",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400 - Login with unsupported provider",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/login/myspace",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"idToken\": \"{{ _.googleIdToken }}\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -40,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_login_invalid_token",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "401 - Login with invalid Google token",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/login/google",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"idToken\": \"not-a-real-token\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -30,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_refresh_with_access",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "401 - Refresh using the access token",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/refresh",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"refreshToken\": \"{{ _.accessToken }}\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -20,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_me_without_token",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "401 - Me without token",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/auth/me",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {},
+      "metaSortKey": -10,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "fld_catalogs",
+      "_type": "request_group",
+      "parentId": "wrk_backend_api",
+      "name": "Catalogs",
+      "description": "Default values for every user (read-only, active values only). Responses include an ETag.",
+      "environment": {},
+      "metaSortKey": -180
+    },
+    {
+      "_id": "req_cat_all",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "All catalogs",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -100,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_brew-methods",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Brew methods",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/brew-methods",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -90,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_grind-sizes",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Grind sizes",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/grind-sizes",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -89,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_units",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Units",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/units",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -88,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_roast-levels",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Roast levels",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/roast-levels",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -87,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_coffee-processes",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Coffee processes",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/coffee-processes",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -86,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_filter-types",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Filter types",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/filter-types",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -85,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_milk-types",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Milk types",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/milk-types",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -84,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_emotions",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Emotions",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/emotions",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -83,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "fld_admin",
+      "_type": "request_group",
+      "parentId": "wrk_backend_api",
+      "name": "Admin - Catalogs",
+      "description": "Requires role ADMIN: add your email to ADMIN_EMAILS in .env, restart and log in again.\nDELETE deactivates (soft delete); PATCH .../activate restores it.",
+      "environment": {},
+      "metaSortKey": -170
+    },
+    {
+      "_id": "req_admin_list_brew-methods",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List brew methods (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/brew-methods",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -200,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_grind-sizes",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List grind sizes (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/grind-sizes",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -199,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_units",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List units (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/units",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -198,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_roast-levels",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List roast levels (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/roast-levels",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -197,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_coffee-processes",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List coffee processes (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/coffee-processes",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -196,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_filter-types",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List filter types (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/filter-types",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -195,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_milk-types",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List milk types (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/milk-types",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -194,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_emotions",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List emotions (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -193,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_emotion_create",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Emotion - Create",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"NOSTALGIC\",\n  \"name\": \"Nostálgico\",\n  \"description\": \"Recuerdos de otros cafés\",\n  \"sortOrder\": 130,\n  \"active\": true,\n  \"acronym\": \"NOS\",\n  \"emoji\": \"🥹\",\n  \"iconKey\": \"history\",\n  \"colorHex\": \"#B45309\",\n  \"valence\": \"NEUTRAL\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -100,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": "// Saves the id of the created emotion for the next requests\nif (insomnia.response.code === 201) {\n  insomnia.environment.set(\"emotionId\", insomnia.response.json().id);\n}\n"
+    },
+    {
+      "_id": "req_admin_emotion_get",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Emotion - Get by id",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions/{{ _.emotionId }}",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -90,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_emotion_update",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Emotion - Update",
+      "description": "",
+      "method": "PUT",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions/{{ _.emotionId }}",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"NOSTALGIC\",\n  \"name\": \"Nostálgica/o\",\n  \"description\": \"Recuerdos de otros cafés\",\n  \"sortOrder\": 130,\n  \"active\": true,\n  \"acronym\": \"NOS\",\n  \"emoji\": \"🥹\",\n  \"iconKey\": \"history\",\n  \"colorHex\": \"#92400E\",\n  \"valence\": \"NEUTRAL\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -80,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_emotion_deactivate",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Emotion - Deactivate",
+      "description": "",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions/{{ _.emotionId }}",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -70,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_emotion_activate",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Emotion - Activate",
+      "description": "",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions/{{ _.emotionId }}/activate",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -60,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_brew_method_create",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Brew method - Create",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/brew-methods",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"APRIL_BREWER\",\n  \"name\": \"April Brewer\",\n  \"description\": \"Fondo plano, flujo controlado\",\n  \"sortOrder\": 55,\n  \"active\": true,\n  \"category\": \"POUR_OVER\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -50,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_unit_create",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Unit - Create",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/units",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"TBSP\",\n  \"name\": \"Cucharada\",\n  \"sortOrder\": 80,\n  \"active\": true,\n  \"symbol\": \"cda\",\n  \"unitType\": \"VOLUME\",\n  \"factorToBase\": 14.786765\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -40,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_admin_forbidden",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "403 - Admin endpoint as regular user",
+      "description": "Returns 403 when the logged user is not ADMIN.",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 20,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_admin_duplicate_code",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "409 - Duplicate catalog code",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"HAPPY\",\n  \"name\": \"Nostálgico\",\n  \"description\": \"Recuerdos de otros cafés\",\n  \"sortOrder\": 130,\n  \"active\": true,\n  \"acronym\": \"NOS\",\n  \"emoji\": \"🥹\",\n  \"iconKey\": \"history\",\n  \"colorHex\": \"#B45309\",\n  \"valence\": \"NEUTRAL\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 21,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_admin_invalid_color",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400 - Invalid emotion color",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"CALM\",\n  \"name\": \"Nostálgico\",\n  \"description\": \"Recuerdos de otros cafés\",\n  \"sortOrder\": 130,\n  \"active\": true,\n  \"acronym\": \"NOS\",\n  \"emoji\": \"🥹\",\n  \"iconKey\": \"history\",\n  \"colorHex\": \"orange\",\n  \"valence\": \"NEUTRAL\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 22,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_catalog_unknown",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400 - Unknown catalog",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/coffee-shops",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 23,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
     }
   ]
 }

@@ -1,67 +1,75 @@
-import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+import org.springframework.boot.gradle.tasks.bundling.BootJar
 
 plugins {
-    alias(libs.plugins.kotlin.jvm)
-    alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ktor)
+    java
+    alias(libs.plugins.spring.boot)
 }
 
 group = "com.example"
 version = "0.0.1"
 
-application {
-    mainClass.set("com.example.backend.ApplicationKt")
-}
-
-kotlin {
-    jvmToolchain(21)
-}
-
-ktor {
-    fatJar {
-        archiveFileName.set("app.jar")
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
-// Flyway discovers database plugins through ServiceLoader: merge service files in the fat jar
-tasks.named<ShadowJar>("shadowJar") {
-    mergeServiceFiles()
+configurations {
+    compileOnly {
+        extendsFrom(configurations.annotationProcessor.get())
+    }
 }
 
 dependencies {
-    // Ktor
-    implementation(libs.ktor.server.core)
-    implementation(libs.ktor.server.netty)
-    implementation(libs.ktor.server.config.yaml)
-    implementation(libs.ktor.server.content.negotiation)
-    implementation(libs.ktor.serialization.kotlinx.json)
-    implementation(libs.ktor.server.status.pages)
-    implementation(libs.ktor.server.call.logging)
-    implementation(libs.ktor.server.auth)
-    implementation(libs.ktor.server.auth.jwt)
-    implementation(libs.ktor.server.cors)
+    // Spring Boot BOM: aligns versions of every Spring-managed dependency
+    val springBootBom = platform(SpringBootPlugin.BOM_COORDINATES)
+    implementation(springBootBom)
+    annotationProcessor(springBootBom)
+    testAnnotationProcessor(springBootBom)
 
-    // Dependency injection
-    implementation(libs.koin.ktor)
-    implementation(libs.koin.logger.slf4j)
+    // Web & validation
+    implementation(libs.spring.boot.starter.webmvc)
+    implementation(libs.spring.boot.starter.validation)
 
-    // Database
-    implementation(libs.exposed.core)
-    implementation(libs.exposed.jdbc)
-    implementation(libs.exposed.java.time)
-    implementation(libs.postgresql)
-    implementation(libs.hikaricp)
-    implementation(libs.flyway.core)
-    implementation(libs.flyway.postgresql)
+    // Persistence: JPA / Hibernate + PostgreSQL + Flyway
+    implementation(libs.spring.boot.starter.data.jpa)
+    implementation(libs.spring.boot.starter.flyway)
+    implementation(libs.flyway.database.postgresql)
+    runtimeOnly(libs.postgresql)
+    implementation(libs.hibernate.envers) // change history (audit tables)
+
+    // Security: JWT issued and validated by this API
+    implementation(libs.spring.boot.starter.security)
+    implementation(libs.spring.boot.starter.security.oauth2.resource.server)
 
     // Identity providers
     implementation(libs.google.api.client)
 
-    // Logging
-    implementation(libs.logback.classic)
+    // Boilerplate reduction
+    compileOnly(libs.lombok)
+    annotationProcessor(libs.lombok)
+    testCompileOnly(libs.lombok)
+    testAnnotationProcessor(libs.lombok)
 
     // Testing
-    testImplementation(libs.ktor.server.test.host)
-    testImplementation(libs.kotlin.test.junit)
-    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.spring.boot.starter.test)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.withType<JavaCompile> {
+    options.compilerArgs.addAll(listOf("-parameters", "-Xlint:unchecked"))
+}
+
+tasks.withType<Test> {
+    useJUnitPlatform()
+}
+
+tasks.named<BootJar>("bootJar") {
+    archiveFileName.set("app.jar")
+}
+
+// Only the executable fat jar is needed
+tasks.named<Jar>("jar") {
+    enabled = false
 }

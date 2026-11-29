@@ -1,30 +1,25 @@
-# Backend — Kotlin + Ktor + PostgreSQL
+# Backend — Spring Boot + PostgreSQL
 
 ## Stack
-Kotlin 2.0 · Ktor 3 · Exposed + HikariCP · Flyway · PostgreSQL 16 · Koin (DI) · Google Sign-In + JWT · Gradle Wrapper 8.10.2 · Docker
+Java 21 · Spring Boot 4 · Spring Web MVC · Spring Data JPA (Hibernate) · Flyway · PostgreSQL 16 ·
+Spring Security (OAuth2 Resource Server + JWT) · Google Sign-In · Lombok · Gradle Wrapper 8.14 · Docker
 
 ## Estructura
+Organizado por módulo de negocio (*package-by-feature*): cada módulo tiene sus propias capas
+(`controller`, `service`, `service/impl`, `repository`, `model`, `dto`, `mapper`).
+Detalle, reglas y guía para agregar módulos en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ```
-src/main/kotlin/com/example/backend/
-├── Application.kt          # Entry point
-├── config/                 # DatabaseConfig, JwtConfig, DatabaseFactory, Koin module
-├── plugins/                # Ktor plugins (routing, security, serialization, errors, logging, DI)
-├── controllers/            # HTTP layer
-├── services/               # Service interfaces
-│   └── impl/               # Service implementations
-├── registries/             # Identity provider registry
-├── repositories/           # Repository interfaces
-│   └── impl/               # Exposed implementations
-├── database/tables/        # Exposed table definitions
-├── models/                 # Domain models
-├── dtos/                   # Request/response DTOs
-├── mappers/                # Model <-> DTO / ResultRow conversion
-├── validators/             # Request validation
-├── security/               # JWT claims and token types
-└── exceptions/             # Domain exceptions
-src/main/resources/db/migration/   # Flyway SQL migrations (V1__..., V2__...)
-docs/insomnia/                     # Insomnia collection
-docs/tools/google-login.html       # Google sign-in tester
+src/main/java/com/example/backend/
+├── common/      Compartido: auditoría, excepciones, archivos, paginación, utilidades web
+├── security/    Spring Security, JWT, CORS, usuario autenticado
+├── auth/        Login con Google y tokens propios
+├── user/        Usuarios, identidades vinculadas, rol ADMIN
+├── catalog/     Catálogos universales + administración
+└── system/      Hello y Health
+src/main/resources/db/migration/   Migraciones de Flyway (V1__..., V2__...)
+docs/insomnia/                     Colección de Insomnia
+docs/tools/google-login.html       Probador de login con Google
 ```
 
 ## Primer arranque
@@ -42,21 +37,23 @@ docker compose up --build              # API en http://localhost:8080
 docker compose up -d postgres
 docker compose run --rm gradle test                       # tests
 docker compose run --rm gradle build                      # build
-docker compose run --rm --service-ports gradle run        # API en http://localhost:8081
+docker compose run --rm --service-ports gradle bootRun    # API en http://localhost:8081
 ```
 
 ### Opción C: local con el wrapper (requiere JDK 21)
 ```bash
 docker compose up -d postgres
-./gradlew run                          # API en http://localhost:8080
+./gradlew bootRun                      # API en http://localhost:8080
 ```
 
-Las migraciones de Flyway se aplican automáticamente al arrancar.
+Flyway aplica las migraciones al arrancar y Hibernate valida (`ddl-auto: validate`) que las entidades
+coincidan con el esquema. Los cambios de base de datos siempre se hacen con una nueva migración.
 
 ## Autenticación
-No se guardan contraseñas: la identidad la verifica un proveedor externo y el backend emite sus propios JWT.
-Un usuario puede tener varias identidades (`user_identities`), así que agregar Microsoft, Apple, etc. solo requiere
-una nueva implementación de `IdentityProviderService` y registrarla en `AppModule`.
+No se guardan contraseñas: la identidad la verifica un proveedor externo y el backend emite sus propios JWT
+(firmados con `JWT_SECRET`, validados por Spring Security como *resource server*).
+Un usuario puede tener varias identidades (`user_identities`). Para agregar Microsoft, Apple, etc. basta con
+una nueva clase `@Service` que implemente `IdentityProviderService`: Spring la descubre y el registro la expone.
 
 Flujo: el frontend obtiene un **ID token** de Google → `POST /api/v1/auth/login/google` → el backend valida firma,
 audiencia, expiración, email verificado y (opcional) dominio de Workspace → crea o vincula al usuario → devuelve tokens.
@@ -75,8 +72,6 @@ audiencia, expiración, email verificado y (opcional) dominio de Workspace → c
 python3 -m http.server 5500 --directory docs/tools
 # abre http://localhost:5500/google-login.html
 ```
-La página carga el Client ID desde `/auth/providers`, inicia sesión con Google, llama al backend y te deja copiar
-el ID token o el access token.
 
 ## Endpoints
 | Método | Ruta | Auth | Descripción |
@@ -87,12 +82,48 @@ el ID token o el access token.
 | POST | `/api/v1/auth/login/{provider}` | — | Login con `{"idToken": "..."}` (hoy: `google`) |
 | POST | `/api/v1/auth/refresh` | — | Renueva tokens con el `refreshToken` |
 | GET | `/api/v1/auth/me` | Bearer | Usuario autenticado |
+| GET | `/api/v1/catalogs` | Bearer | Todos los catálogos activos en una respuesta (con ETag) |
+| GET | `/api/v1/catalogs/{catalog}` | Bearer | Un catálogo: `brew-methods`, `grind-sizes`, `units`, `roast-levels`, `coffee-processes`, `filter-types`, `milk-types`, `emotions` |
+| GET/POST | `/api/v1/admin/catalogs/{catalog}` | ADMIN | Listar (incluye inactivos) / crear |
+| GET/PUT | `/api/v1/admin/catalogs/{catalog}/{id}` | ADMIN | Detalle / actualizar |
+| DELETE | `/api/v1/admin/catalogs/{catalog}/{id}` | ADMIN | Desactivar (baja lógica) |
+| PATCH | `/api/v1/admin/catalogs/{catalog}/{id}/activate` | ADMIN | Reactivar |
+
+Todos los errores tienen el mismo formato:
+```json
+{ "status": 400, "error": "Bad Request", "message": "Validation failed",
+  "details": { "idToken": "ID token is required" }, "timestamp": "..." }
+```
+
+## Datos por usuario y administración
+- Cada usuario solo ve lo que registró: las consultas siempre filtran por el usuario del token. Un registro de otro
+  usuario responde **404** (no 403), para no revelar que existe.
+- Los **catálogos** son valores predeterminados para todos. Se administran en `/api/v1/admin/catalogs/**` con rol
+  **ADMIN**: agrega tu email a `ADMIN_EMAILS`, reinicia y vuelve a iniciar sesión. Los valores no se borran, se
+  desactivan, para que los registros que ya los usan sigan funcionando.
+
+## Auditoría
+- Todas las tablas tienen `created_at`, `updated_at`, `created_by` y `updated_by`, llenados automáticamente con el
+  usuario del token (vacío = sistema, por ejemplo los datos iniciales de Flyway).
+- Los catálogos guardan su **historial completo** con Hibernate Envers: cada cambio queda en
+  `<tabla>_aud` y `audit_revisions` registra quién (id y email), cuándo y desde qué IP.
+
+## Archivos
+Los archivos (por ejemplo, las fotos del diario) se guardan fuera de la base de datos, en `STORAGE_LOCAL_PATH`
+(en Docker, el volumen `app-storage`). Las tablas solo guardan su metadata (ruta interna, tipo, nombre y tamaño).
+El tipo real se detecta por el contenido del archivo, no por la extensión. `StorageService` es una interfaz:
+para producción se puede cambiar por S3/MinIO sin tocar el resto del código.
 
 ## Insomnia
 Importa `docs/insomnia/backend-api.insomnia.json` (Application → Import).
 Entornos: **Local** (8080), **Docker Gradle (dev)** (8081), **Production** (privado).
 Pega un ID token de Google en la variable `googleIdToken` y ejecuta **Login with Google**:
 `accessToken` y `refreshToken` se toman automáticamente de su respuesta.
+
+## Tests
+```bash
+./gradlew test        # o: docker compose run --rm gradle test
+```
 
 ## Variables de entorno
 Ver `.env.example`. En producción cambia `JWT_SECRET` (mínimo 32 caracteres): `openssl rand -base64 48`.
