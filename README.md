@@ -98,13 +98,6 @@ python3 -m http.server 5500 --directory docs/tools
 | GET/PUT | `/api/v1/admin/catalogs/{catalog}/{id}` | ADMIN | Detalle / actualizar |
 | DELETE | `/api/v1/admin/catalogs/{catalog}/{id}` | ADMIN | Desactivar (baja lógica) |
 | PATCH | `/api/v1/admin/catalogs/{catalog}/{id}/activate` | ADMIN | Reactivar |
-| GET | `/api/v1/equipment` | Bearer | Mi equipo, paginado (`status`, `search`, `page`, `size`, `sort`) |
-| GET/PUT/DELETE | `/api/v1/equipment/{id}` | Bearer | Detalle / actualizar / eliminar con sus archivos |
-| POST | `/api/v1/equipment` | Bearer | Crear (201 + `Location`) |
-| PUT/GET/DELETE | `/api/v1/equipment/{id}/files/{type}` | Bearer | Subir (`multipart/form-data`, parte `file`) / descargar / eliminar archivo |
-
-`{type}`: `image` (JPEG/PNG/WebP), `invoice` (PDF, XML de CFDI o imagen), `purchase-photo` (JPEG/PNG/WebP). Máximo 10 MB.
-El tipo real se detecta por el contenido del archivo, no por la extensión.
 
 Todos los errores tienen el mismo formato:
 ```json
@@ -122,12 +115,13 @@ Todos los errores tienen el mismo formato:
 ## Auditoría
 - Todas las tablas tienen `created_at`, `updated_at`, `created_by` y `updated_by`, llenados automáticamente con el
   usuario del token (vacío = sistema, por ejemplo los datos iniciales de Flyway).
-- Los catálogos y el equipo guardan su **historial completo** con Hibernate Envers: cada cambio queda en
+- Los catálogos guardan su **historial completo** con Hibernate Envers: cada cambio queda en
   `<tabla>_aud` y `audit_revisions` registra quién (id y email), cuándo y desde qué IP.
 
 ## Archivos
-Los archivos se guardan fuera de la base de datos, en `STORAGE_LOCAL_PATH` (en Docker, el volumen `app-storage`).
-La tabla solo guarda su metadata (ruta interna, tipo, nombre y tamaño). `StorageService` es una interfaz:
+Los archivos (por ejemplo, las fotos del diario) se guardan fuera de la base de datos, en `STORAGE_LOCAL_PATH`
+(en Docker, el volumen `app-storage`). Las tablas solo guardan su metadata (ruta interna, tipo, nombre y tamaño).
+El tipo real se detecta por el contenido del archivo, no por la extensión. `StorageService` es una interfaz:
 para producción se puede cambiar por S3/MinIO sin tocar el resto del código.
 
 ## Insomnia
