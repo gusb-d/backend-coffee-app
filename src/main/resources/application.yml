@@ -22,6 +22,12 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+      # Hibernate Envers: full change history in *_aud tables
+      org.hibernate.envers:
+        audit_table_suffix: _aud
+        revision_field_name: rev
+        revision_type_field_name: revtype
+        store_data_at_delete: true
 
   flyway:
     enabled: true
@@ -46,6 +52,10 @@ app:
       client-id: ${GOOGLE_CLIENT_ID:}
       # Comma-separated Google Workspace domains allowed to sign in (empty = any Google account)
       allowed-domains: ${GOOGLE_ALLOWED_DOMAINS:}
+
+  # Emails that get the ADMIN role when they sign in (comma-separated)
+  admin:
+    emails: ${ADMIN_EMAILS:}
 
   storage:
     # Directory where uploaded files are saved (mounted as a Docker volume)

@@ -13,12 +13,15 @@ src/main/java/com/example/backend/
 ├── filters/                  # Request logging
 ├── files/                    # File type detection, uploads, transaction callbacks
 ├── controllers/              # REST controllers (HTTP layer)
+│   └── admin/                # Admin-only catalog management
 ├── services/                 # Service interfaces
 │   └── impl/                 # Service implementations
 ├── repositories/             # Spring Data JPA repositories
 │   └── specifications/       # Dynamic filters (JPA Criteria)
 ├── registries/               # Identity provider registry
 ├── models/                   # JPA entities, enums and domain records
+│   ├── audit/                # AuditableEntity, SoftDeletableEntity, Envers revision
+│   └── catalogs/             # Catalog entities (brew methods, grind sizes, emotions...)
 ├── dtos/                     # Request/response records (with Bean Validation)
 ├── mappers/                  # Model -> DTO conversion
 └── exceptions/               # Domain exceptions + GlobalExceptionHandler
@@ -89,14 +92,16 @@ python3 -m http.server 5500 --directory docs/tools
 | POST | `/api/v1/auth/login/{provider}` | — | Login con `{"idToken": "..."}` (hoy: `google`) |
 | POST | `/api/v1/auth/refresh` | — | Renueva tokens con el `refreshToken` |
 | GET | `/api/v1/auth/me` | Bearer | Usuario autenticado |
-| GET | `/api/v1/brew-methods` | Bearer | Lista paginada (`status`, `search`, `page`, `size`, `sort`) |
-| GET | `/api/v1/brew-methods/{id}` | Bearer | Detalle |
-| POST | `/api/v1/brew-methods` | Bearer | Crear (201 + `Location`) |
-| PUT | `/api/v1/brew-methods/{id}` | Bearer | Actualizar (todos los campos) |
-| DELETE | `/api/v1/brew-methods/{id}` | Bearer | Eliminar con sus archivos (204) |
-| PUT | `/api/v1/brew-methods/{id}/files/{type}` | Bearer | Subir archivo `multipart/form-data`, parte `file` |
-| GET | `/api/v1/brew-methods/{id}/files/{type}` | Bearer | Descargar archivo |
-| DELETE | `/api/v1/brew-methods/{id}/files/{type}` | Bearer | Eliminar archivo |
+| GET | `/api/v1/catalogs` | Bearer | Todos los catálogos activos en una respuesta (con ETag) |
+| GET | `/api/v1/catalogs/{catalog}` | Bearer | Un catálogo: `brew-methods`, `grind-sizes`, `units`, `roast-levels`, `coffee-processes`, `filter-types`, `milk-types`, `emotions` |
+| GET/POST | `/api/v1/admin/catalogs/{catalog}` | ADMIN | Listar (incluye inactivos) / crear |
+| GET/PUT | `/api/v1/admin/catalogs/{catalog}/{id}` | ADMIN | Detalle / actualizar |
+| DELETE | `/api/v1/admin/catalogs/{catalog}/{id}` | ADMIN | Desactivar (baja lógica) |
+| PATCH | `/api/v1/admin/catalogs/{catalog}/{id}/activate` | ADMIN | Reactivar |
+| GET | `/api/v1/equipment` | Bearer | Mi equipo, paginado (`status`, `search`, `page`, `size`, `sort`) |
+| GET/PUT/DELETE | `/api/v1/equipment/{id}` | Bearer | Detalle / actualizar / eliminar con sus archivos |
+| POST | `/api/v1/equipment` | Bearer | Crear (201 + `Location`) |
+| PUT/GET/DELETE | `/api/v1/equipment/{id}/files/{type}` | Bearer | Subir (`multipart/form-data`, parte `file`) / descargar / eliminar archivo |
 
 `{type}`: `image` (JPEG/PNG/WebP), `invoice` (PDF, XML de CFDI o imagen), `purchase-photo` (JPEG/PNG/WebP). Máximo 10 MB.
 El tipo real se detecta por el contenido del archivo, no por la extensión.
@@ -106,6 +111,19 @@ Todos los errores tienen el mismo formato:
 { "status": 400, "error": "Bad Request", "message": "Validation failed",
   "details": { "idToken": "ID token is required" }, "timestamp": "..." }
 ```
+
+## Datos por usuario y administración
+- Cada usuario solo ve lo que registró: las consultas siempre filtran por el usuario del token. Un registro de otro
+  usuario responde **404** (no 403), para no revelar que existe.
+- Los **catálogos** son valores predeterminados para todos. Se administran en `/api/v1/admin/catalogs/**` con rol
+  **ADMIN**: agrega tu email a `ADMIN_EMAILS`, reinicia y vuelve a iniciar sesión. Los valores no se borran, se
+  desactivan, para que los registros que ya los usan sigan funcionando.
+
+## Auditoría
+- Todas las tablas tienen `created_at`, `updated_at`, `created_by` y `updated_by`, llenados automáticamente con el
+  usuario del token (vacío = sistema, por ejemplo los datos iniciales de Flyway).
+- Los catálogos y el equipo guardan su **historial completo** con Hibernate Envers: cada cambio queda en
+  `<tabla>_aud` y `audit_revisions` registra quién (id y email), cuándo y desde qué IP.
 
 ## Archivos
 Los archivos se guardan fuera de la base de datos, en `STORAGE_LOCAL_PATH` (en Docker, el volumen `app-storage`).

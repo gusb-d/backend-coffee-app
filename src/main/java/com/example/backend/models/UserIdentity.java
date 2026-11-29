@@ -13,6 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import com.example.backend.models.audit.AuditableEntity;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -30,7 +31,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @NoArgsConstructor
-public class UserIdentity {
+public class UserIdentity extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -50,18 +51,13 @@ public class UserIdentity {
     @Column(name = "email", nullable = false, length = 255)
     private String email;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
-
     @Column(name = "last_used_at", nullable = false)
     private Instant lastUsedAt;
 
     @PrePersist
     void onCreate() {
-        Instant now = Instant.now();
-        createdAt = now;
         if (lastUsedAt == null) {
-            lastUsedAt = now;
+            lastUsedAt = Instant.now();
         }
     }
 }

@@ -37,6 +37,7 @@ dependencies {
     implementation(libs.spring.boot.starter.flyway)
     implementation(libs.flyway.database.postgresql)
     runtimeOnly(libs.postgresql)
+    implementation(libs.hibernate.envers) // change history (audit tables)
 
     // Security: JWT issued and validated by this API
     implementation(libs.spring.boot.starter.security)

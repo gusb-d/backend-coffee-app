@@ -1,11 +1,13 @@
 package com.example.backend.services;
 
+import com.example.backend.config.AdminProperties;
 import com.example.backend.exceptions.ForbiddenException;
 import com.example.backend.fakes.TestFixtures;
 import com.example.backend.models.AuthProvider;
 import com.example.backend.models.ExternalIdentity;
 import com.example.backend.models.User;
 import com.example.backend.models.UserIdentity;
+import com.example.backend.models.UserRole;
 import com.example.backend.repositories.UserIdentityRepository;
 import com.example.backend.repositories.UserRepository;
 import com.example.backend.services.impl.UserAccountServiceImpl;
@@ -16,6 +18,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,7 +43,8 @@ class UserAccountServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        userAccountService = new UserAccountServiceImpl(userRepository, userIdentityRepository);
+        userAccountService = new UserAccountServiceImpl(
+                userRepository, userIdentityRepository, new AdminProperties(List.of("Admin@Example.com")));
     }
 
     @Test
@@ -102,5 +106,29 @@ class UserAccountServiceImplTest {
 
         assertThatThrownBy(() -> userAccountService.recordLogin(googleIdentity))
                 .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void loginShouldPromoteConfiguredAdminEmail() {
+        User existingUser = TestFixtures.user("admin@example.com");
+        UserIdentity identity = new UserIdentity();
+        identity.setUser(existingUser);
+        when(userIdentityRepository.findByProviderAndProviderSubject(AuthProvider.GOOGLE, "google-subject-123"))
+                .thenReturn(Optional.of(identity));
+
+        User user = userAccountService.recordLogin(googleIdentity);
+
+        assertThat(user.getRole()).isEqualTo(UserRole.ADMIN);
+    }
+
+    @Test
+    void loginShouldKeepRegularUserRole() {
+        User existingUser = TestFixtures.user("john.doe@example.com");
+        UserIdentity identity = new UserIdentity();
+        identity.setUser(existingUser);
+        when(userIdentityRepository.findByProviderAndProviderSubject(AuthProvider.GOOGLE, "google-subject-123"))
+                .thenReturn(Optional.of(identity));
+
+        assertThat(userAccountService.recordLogin(googleIdentity).getRole()).isEqualTo(UserRole.USER);
     }
 }

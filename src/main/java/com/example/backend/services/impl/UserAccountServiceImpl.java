@@ -1,9 +1,11 @@
 package com.example.backend.services.impl;
 
+import com.example.backend.config.AdminProperties;
 import com.example.backend.exceptions.ForbiddenException;
 import com.example.backend.models.ExternalIdentity;
 import com.example.backend.models.User;
 import com.example.backend.models.UserIdentity;
+import com.example.backend.models.UserRole;
 import com.example.backend.repositories.UserIdentityRepository;
 import com.example.backend.repositories.UserRepository;
 import com.example.backend.services.UserAccountService;
@@ -22,6 +24,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     private final UserRepository userRepository;
     private final UserIdentityRepository userIdentityRepository;
+    private final AdminProperties adminProperties;
 
     /**
      * 1. Known identity (provider + subject) -> its user.
@@ -51,6 +54,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         user.setFullName(externalIdentity.fullName());
         user.setAvatarUrl(externalIdentity.avatarUrl());
         user.setLastLoginAt(now);
+        promoteToAdminIfConfigured(user);
         return user;
     }
 
@@ -58,6 +62,13 @@ public class UserAccountServiceImpl implements UserAccountService {
     @Transactional(readOnly = true)
     public Optional<User> findById(UUID userId) {
         return userRepository.findById(userId);
+    }
+
+    /** Emails listed in ADMIN_EMAILS get the ADMIN role (it is never removed automatically). */
+    private void promoteToAdminIfConfigured(User user) {
+        if (user.getRole() != UserRole.ADMIN && adminProperties.isAdmin(user.getEmail())) {
+            user.setRole(UserRole.ADMIN);
+        }
     }
 
     private User linkNewIdentity(ExternalIdentity externalIdentity, String email, Instant now) {

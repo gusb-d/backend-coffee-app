@@ -2,6 +2,7 @@ package com.example.backend.exceptions;
 
 import com.example.backend.dtos.ErrorResponseDto;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -107,6 +108,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponseDto> handleMethodNotAllowed(HttpRequestMethodNotSupportedException exception) {
         return build(HttpStatus.METHOD_NOT_ALLOWED, exception.getMessage());
+    }
+
+    /** Unique or foreign key violations that slipped past the service checks. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponseDto> handleDataIntegrity(DataIntegrityViolationException exception) {
+        log.warn("Data integrity violation: {}", exception.getMostSpecificCause().getMessage());
+        return build(HttpStatus.CONFLICT, "The operation conflicts with existing data");
     }
 
     // ---------- Security (delegated from the entry point / access denied handler) ----------

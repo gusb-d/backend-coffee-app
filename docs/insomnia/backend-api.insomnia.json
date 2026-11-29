@@ -9,7 +9,7 @@
       "_type": "workspace",
       "parentId": null,
       "name": "Backend API",
-      "description": "Java 21 + Spring Boot 4 backend. Auth with Google Sign-In + JWT.",
+      "description": "Java 21 + Spring Boot 4 backend. Auth with Google Sign-In + JWT, catalogs and admin endpoints.",
       "scope": "collection"
     },
     {
@@ -26,7 +26,8 @@
         "accessToken": "",
         "refreshToken": "",
         "userName": "Ana",
-        "brewMethodId": "3f6c1d2e-8b4a-4c1e-9f2a-6d5b7c8e9a01"
+        "equipmentId": "",
+        "emotionId": ""
       },
       "dataPropertyOrder": {
         "&": [
@@ -36,7 +37,8 @@
           "accessToken",
           "refreshToken",
           "userName",
-          "brewMethodId"
+          "equipmentId",
+          "emotionId"
         ]
       }
     },
@@ -431,22 +433,22 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "fld_brew_methods",
+      "_id": "fld_equipment",
       "_type": "request_group",
       "parentId": "wrk_backend_api",
-      "name": "Brew methods",
-      "description": "Brewing equipment catalog. Requires login (Bearer token).\nbrewMethodId starts with the seeded V60 and is replaced by 'Create' with the new id.\nFile types: image, invoice (PDF/XML/image) and purchase-photo. Max 10 MB.",
+      "name": "Equipment (mine)",
+      "description": "The user's own brewing equipment, with price and files. Each user only sees their own.\nRun 'Create' first: it saves equipmentId for the other requests.\nFile types: image, invoice (PDF/XML/image) and purchase-photo. Max 10 MB.",
       "environment": {},
       "metaSortKey": -150
     },
     {
-      "_id": "req_bm_list",
+      "_id": "req_eq_list",
       "_type": "request",
-      "parentId": "fld_brew_methods",
+      "parentId": "fld_equipment",
       "name": "List",
       "description": "Optional filters: status=IN_USE|STORED|DAMAGED|SOLD|GIVEN_AWAY, search=text. Sort by name, brand, model, price, status, createdAt, updatedAt.",
       "method": "GET",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods?page=0&size=20&sort=name,asc",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment?page=0&size=20&sort=name,asc",
       "body": {},
       "headers": [],
       "parameters": [],
@@ -462,13 +464,13 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_bm_list_filtered",
+      "_id": "req_eq_list_filtered",
       "_type": "request",
-      "parentId": "fld_brew_methods",
+      "parentId": "fld_equipment",
       "name": "List (filtered)",
       "description": "",
       "method": "GET",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods?status=IN_USE&search=hario",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment?status=IN_USE&search=hario",
       "body": {},
       "headers": [],
       "parameters": [],
@@ -484,13 +486,13 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_bm_get",
+      "_id": "req_eq_get",
       "_type": "request",
-      "parentId": "fld_brew_methods",
+      "parentId": "fld_equipment",
       "name": "Get by id",
       "description": "",
       "method": "GET",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods/{{ _.brewMethodId }}",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment/{{ _.equipmentId }}",
       "body": {},
       "headers": [],
       "parameters": [],
@@ -506,13 +508,13 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_bm_create",
+      "_id": "req_eq_create",
       "_type": "request",
-      "parentId": "fld_brew_methods",
+      "parentId": "fld_equipment",
       "name": "Create",
       "description": "",
       "method": "POST",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment",
       "body": {
         "mimeType": "application/json",
         "text": "{\n  \"name\": \"AeroPress Original\",\n  \"brand\": \"AeroPress\",\n  \"model\": \"Original\",\n  \"price\": 899.0,\n  \"currency\": \"MXN\",\n  \"status\": \"IN_USE\",\n  \"purchaseOrigin\": \"Mercado Libre\"\n}"
@@ -533,16 +535,16 @@
       "settingStoreCookies": true,
       "settingSendCookies": true,
       "preRequestScript": "",
-      "afterResponseScript": "// Saves the id of the created brew method for the next requests\nif (insomnia.response.code === 201) {\n  insomnia.environment.set(\"brewMethodId\", insomnia.response.json().id);\n}\n"
+      "afterResponseScript": "// Saves the id of the created equipment for the next requests\nif (insomnia.response.code === 201) {\n  insomnia.environment.set(\"equipmentId\", insomnia.response.json().id);\n}\n"
     },
     {
-      "_id": "req_bm_update",
+      "_id": "req_eq_update",
       "_type": "request",
-      "parentId": "fld_brew_methods",
+      "parentId": "fld_equipment",
       "name": "Update",
       "description": "Full update: send every field.",
       "method": "PUT",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods/{{ _.brewMethodId }}",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment/{{ _.equipmentId }}",
       "body": {
         "mimeType": "application/json",
         "text": "{\n  \"name\": \"AeroPress Original\",\n  \"brand\": \"AeroPress\",\n  \"model\": \"Original\",\n  \"price\": 799.0,\n  \"currency\": \"MXN\",\n  \"status\": \"STORED\",\n  \"purchaseOrigin\": \"Tienda de café local\"\n}"
@@ -566,18 +568,18 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_bm_upload_image",
+      "_id": "req_eq_upload_image",
       "_type": "request",
-      "parentId": "fld_brew_methods",
+      "parentId": "fld_equipment",
       "name": "Upload image",
       "description": "JPEG, PNG or WebP.",
       "method": "PUT",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods/{{ _.brewMethodId }}/files/image",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment/{{ _.equipmentId }}/files/image",
       "body": {
         "mimeType": "multipart/form-data",
         "params": [
           {
-            "id": "pair_req_bm_upload_image",
+            "id": "pair_req_eq_upload_image",
             "name": "file",
             "value": "",
             "description": "Choose a file",
@@ -605,18 +607,18 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_bm_upload_invoice",
+      "_id": "req_eq_upload_invoice",
       "_type": "request",
-      "parentId": "fld_brew_methods",
+      "parentId": "fld_equipment",
       "name": "Upload invoice",
       "description": "PDF, XML (CFDI) or image.",
       "method": "PUT",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods/{{ _.brewMethodId }}/files/invoice",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment/{{ _.equipmentId }}/files/invoice",
       "body": {
         "mimeType": "multipart/form-data",
         "params": [
           {
-            "id": "pair_req_bm_upload_invoice",
+            "id": "pair_req_eq_upload_invoice",
             "name": "file",
             "value": "",
             "description": "Choose a file",
@@ -644,18 +646,18 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_bm_upload_purchase_photo",
+      "_id": "req_eq_upload_purchase_photo",
       "_type": "request",
-      "parentId": "fld_brew_methods",
+      "parentId": "fld_equipment",
       "name": "Upload purchase photo",
       "description": "",
       "method": "PUT",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods/{{ _.brewMethodId }}/files/purchase-photo",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment/{{ _.equipmentId }}/files/purchase-photo",
       "body": {
         "mimeType": "multipart/form-data",
         "params": [
           {
-            "id": "pair_req_bm_upload_purchase_photo",
+            "id": "pair_req_eq_upload_purchase_photo",
             "name": "file",
             "value": "",
             "description": "Choose a file",
@@ -683,13 +685,13 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_bm_download_image",
+      "_id": "req_eq_download_image",
       "_type": "request",
-      "parentId": "fld_brew_methods",
+      "parentId": "fld_equipment",
       "name": "Download image",
       "description": "",
       "method": "GET",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods/{{ _.brewMethodId }}/files/image",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment/{{ _.equipmentId }}/files/image",
       "body": {},
       "headers": [],
       "parameters": [],
@@ -705,13 +707,13 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_bm_download_invoice",
+      "_id": "req_eq_download_invoice",
       "_type": "request",
-      "parentId": "fld_brew_methods",
+      "parentId": "fld_equipment",
       "name": "Download invoice",
       "description": "",
       "method": "GET",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods/{{ _.brewMethodId }}/files/invoice",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment/{{ _.equipmentId }}/files/invoice",
       "body": {},
       "headers": [],
       "parameters": [],
@@ -727,13 +729,13 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_bm_delete_image",
+      "_id": "req_eq_delete_image",
       "_type": "request",
-      "parentId": "fld_brew_methods",
+      "parentId": "fld_equipment",
       "name": "Delete image",
       "description": "",
       "method": "DELETE",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods/{{ _.brewMethodId }}/files/image",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment/{{ _.equipmentId }}/files/image",
       "body": {},
       "headers": [],
       "parameters": [],
@@ -749,13 +751,13 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_bm_delete",
+      "_id": "req_eq_delete",
       "_type": "request",
-      "parentId": "fld_brew_methods",
+      "parentId": "fld_equipment",
       "name": "Delete",
       "description": "Deletes the record and its files. Returns 204.",
       "method": "DELETE",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods/{{ _.brewMethodId }}",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment/{{ _.equipmentId }}",
       "body": {},
       "headers": [],
       "parameters": [],
@@ -771,13 +773,13 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_error_bm_blank_name",
+      "_id": "req_error_eq_blank_name",
       "_type": "request",
       "parentId": "fld_errors",
-      "name": "400 - Brew method without name",
+      "name": "400 - Equipment without name",
       "description": "",
       "method": "POST",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment",
       "body": {
         "mimeType": "application/json",
         "text": "{\n  \"name\": \"\",\n  \"brand\": \"AeroPress\",\n  \"model\": \"Original\",\n  \"price\": 899.0,\n  \"currency\": \"MXN\",\n  \"status\": \"IN_USE\",\n  \"purchaseOrigin\": \"Mercado Libre\"\n}"
@@ -801,13 +803,13 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_error_bm_negative_price",
+      "_id": "req_error_eq_negative_price",
       "_type": "request",
       "parentId": "fld_errors",
-      "name": "400 - Brew method with negative price",
+      "name": "400 - Equipment with negative price",
       "description": "",
       "method": "POST",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment",
       "body": {
         "mimeType": "application/json",
         "text": "{\n  \"name\": \"AeroPress Original\",\n  \"brand\": \"AeroPress\",\n  \"model\": \"Original\",\n  \"price\": -10,\n  \"currency\": \"MXN\",\n  \"status\": \"IN_USE\",\n  \"purchaseOrigin\": \"Mercado Libre\"\n}"
@@ -831,13 +833,13 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_error_bm_invalid_status",
+      "_id": "req_error_eq_invalid_status",
       "_type": "request",
       "parentId": "fld_errors",
-      "name": "400 - Brew method with invalid status",
+      "name": "400 - Equipment with invalid status",
       "description": "",
       "method": "POST",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment",
       "body": {
         "mimeType": "application/json",
         "text": "{\n  \"name\": \"AeroPress Original\",\n  \"brand\": \"AeroPress\",\n  \"model\": \"Original\",\n  \"price\": 899.0,\n  \"currency\": \"MXN\",\n  \"status\": \"BROKEN\",\n  \"purchaseOrigin\": \"Mercado Libre\"\n}"
@@ -861,13 +863,13 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_error_bm_not_found",
+      "_id": "req_error_eq_not_found",
       "_type": "request",
       "parentId": "fld_errors",
-      "name": "404 - Brew method not found",
+      "name": "404 - Equipment not found",
       "description": "",
       "method": "GET",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods/00000000-0000-0000-0000-000000000000",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment/00000000-0000-0000-0000-000000000000",
       "body": {},
       "headers": [],
       "parameters": [],
@@ -883,13 +885,13 @@
       "afterResponseScript": ""
     },
     {
-      "_id": "req_error_bm_invalid_sort",
+      "_id": "req_error_eq_invalid_sort",
       "_type": "request",
       "parentId": "fld_errors",
       "name": "400 - List with invalid sort field",
       "description": "",
       "method": "GET",
-      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/brew-methods?sort=password,asc",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/equipment?sort=password,asc",
       "body": {},
       "headers": [],
       "parameters": [],
@@ -899,6 +901,688 @@
         "prefix": "Bearer"
       },
       "metaSortKey": 9,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "fld_catalogs",
+      "_type": "request_group",
+      "parentId": "wrk_backend_api",
+      "name": "Catalogs",
+      "description": "Default values for every user (read-only, active values only). Responses include an ETag.",
+      "environment": {},
+      "metaSortKey": -180
+    },
+    {
+      "_id": "req_cat_all",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "All catalogs",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -100,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_brew-methods",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Brew methods",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/brew-methods",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -90,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_grind-sizes",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Grind sizes",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/grind-sizes",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -89,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_units",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Units",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/units",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -88,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_roast-levels",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Roast levels",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/roast-levels",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -87,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_coffee-processes",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Coffee processes",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/coffee-processes",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -86,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_filter-types",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Filter types",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/filter-types",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -85,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_milk-types",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Milk types",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/milk-types",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -84,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_cat_emotions",
+      "_type": "request",
+      "parentId": "fld_catalogs",
+      "name": "Emotions",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/emotions",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -83,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "fld_admin",
+      "_type": "request_group",
+      "parentId": "wrk_backend_api",
+      "name": "Admin - Catalogs",
+      "description": "Requires role ADMIN: add your email to ADMIN_EMAILS in .env, restart and log in again.\nDELETE deactivates (soft delete); PATCH .../activate restores it.",
+      "environment": {},
+      "metaSortKey": -170
+    },
+    {
+      "_id": "req_admin_list_brew-methods",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List brew methods (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/brew-methods",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -200,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_grind-sizes",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List grind sizes (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/grind-sizes",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -199,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_units",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List units (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/units",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -198,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_roast-levels",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List roast levels (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/roast-levels",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -197,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_coffee-processes",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List coffee processes (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/coffee-processes",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -196,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_filter-types",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List filter types (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/filter-types",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -195,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_milk-types",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List milk types (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/milk-types",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -194,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_list_emotions",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List emotions (incl. inactive)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -193,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_emotion_create",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Emotion - Create",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"NOSTALGIC\",\n  \"name\": \"Nostálgico\",\n  \"description\": \"Recuerdos de otros cafés\",\n  \"sortOrder\": 130,\n  \"active\": true,\n  \"acronym\": \"NOS\",\n  \"emoji\": \"🥹\",\n  \"iconKey\": \"history\",\n  \"colorHex\": \"#B45309\",\n  \"valence\": \"NEUTRAL\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -100,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": "// Saves the id of the created emotion for the next requests\nif (insomnia.response.code === 201) {\n  insomnia.environment.set(\"emotionId\", insomnia.response.json().id);\n}\n"
+    },
+    {
+      "_id": "req_admin_emotion_get",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Emotion - Get by id",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions/{{ _.emotionId }}",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -90,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_emotion_update",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Emotion - Update",
+      "description": "",
+      "method": "PUT",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions/{{ _.emotionId }}",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"NOSTALGIC\",\n  \"name\": \"Nostálgica/o\",\n  \"description\": \"Recuerdos de otros cafés\",\n  \"sortOrder\": 130,\n  \"active\": true,\n  \"acronym\": \"NOS\",\n  \"emoji\": \"🥹\",\n  \"iconKey\": \"history\",\n  \"colorHex\": \"#92400E\",\n  \"valence\": \"NEUTRAL\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -80,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_emotion_deactivate",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Emotion - Deactivate",
+      "description": "",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions/{{ _.emotionId }}",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -70,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_emotion_activate",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Emotion - Activate",
+      "description": "",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions/{{ _.emotionId }}/activate",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -60,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_brew_method_create",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Brew method - Create",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/brew-methods",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"APRIL_BREWER\",\n  \"name\": \"April Brewer\",\n  \"description\": \"Fondo plano, flujo controlado\",\n  \"sortOrder\": 55,\n  \"active\": true,\n  \"category\": \"POUR_OVER\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -50,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_admin_unit_create",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Unit - Create",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/units",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"TBSP\",\n  \"name\": \"Cucharada\",\n  \"sortOrder\": 80,\n  \"active\": true,\n  \"symbol\": \"cda\",\n  \"unitType\": \"VOLUME\",\n  \"factorToBase\": 14.786765\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": -40,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_admin_forbidden",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "403 - Admin endpoint as regular user",
+      "description": "Returns 403 when the logged user is not ADMIN.",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 20,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_admin_duplicate_code",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "409 - Duplicate catalog code",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"HAPPY\",\n  \"name\": \"Nostálgico\",\n  \"description\": \"Recuerdos de otros cafés\",\n  \"sortOrder\": 130,\n  \"active\": true,\n  \"acronym\": \"NOS\",\n  \"emoji\": \"🥹\",\n  \"iconKey\": \"history\",\n  \"colorHex\": \"#B45309\",\n  \"valence\": \"NEUTRAL\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 21,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_admin_invalid_color",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400 - Invalid emotion color",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/admin/catalogs/emotions",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"CALM\",\n  \"name\": \"Nostálgico\",\n  \"description\": \"Recuerdos de otros cafés\",\n  \"sortOrder\": 130,\n  \"active\": true,\n  \"acronym\": \"NOS\",\n  \"emoji\": \"🥹\",\n  \"iconKey\": \"history\",\n  \"colorHex\": \"orange\",\n  \"valence\": \"NEUTRAL\"\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 22,
+      "settingStoreCookies": true,
+      "settingSendCookies": true,
+      "preRequestScript": "",
+      "afterResponseScript": ""
+    },
+    {
+      "_id": "req_error_catalog_unknown",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400 - Unknown catalog",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}{{ _.apiPrefix }}/catalogs/coffee-shops",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.accessToken }}",
+        "prefix": "Bearer"
+      },
+      "metaSortKey": 23,
       "settingStoreCookies": true,
       "settingSendCookies": true,
       "preRequestScript": "",

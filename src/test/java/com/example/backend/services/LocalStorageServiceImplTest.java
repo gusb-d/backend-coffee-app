@@ -30,11 +30,11 @@ class LocalStorageServiceImplTest {
     void shouldStoreLoadAndDeleteFile() throws Exception {
         byte[] content = "hello".getBytes(StandardCharsets.UTF_8);
 
-        storageService.store("brew-methods/123/image.png", content);
-        assertThat(storageService.load("brew-methods/123/image.png").getContentAsByteArray()).isEqualTo(content);
+        storageService.store("equipment/123/image.png", content);
+        assertThat(storageService.load("equipment/123/image.png").getContentAsByteArray()).isEqualTo(content);
 
-        storageService.delete("brew-methods/123/image.png");
-        assertThatThrownBy(() -> storageService.load("brew-methods/123/image.png"))
+        storageService.delete("equipment/123/image.png");
+        assertThatThrownBy(() -> storageService.load("equipment/123/image.png"))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
